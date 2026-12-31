@@ -30,7 +30,7 @@ export function mountDocs(
     servers: [{ url: options.apiUrl, description: "Active API server" }],
   });
 
-  app.get("/ui", swaggerUI({ url: "/docs" }));
+  app.get("/docs-ui", swaggerUI({ url: "/docs" }));
 }
 
 // create factory method to create new OpenAPIHono instances with default settings

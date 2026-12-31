@@ -1,4 +1,16 @@
 import { z } from "@hono/zod-openapi";
+import { mongodbObjectIdRegex } from "../utils";
+
+export const objectIdSchema = (fieldName: string, description?: string) => {
+  const schema = z
+    .string()
+    .regex(
+      mongodbObjectIdRegex,
+      `Invalid ${fieldName} format. Must match mongodb ObjectID format`,
+    );
+
+  return description ? schema.openapi({ description }) : schema;
+};
 
 export const ErrorSchema = z
   .object({

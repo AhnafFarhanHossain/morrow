@@ -1,11 +1,20 @@
+/*
+
+these schemas are just for internal-server API request and response validation. They are not meant to define the database schema. The database schema is defined in the {@file://users.model.ts} file. 
+
+peace - ahnaf
+
+*/
+
 import { z } from "@hono/zod-openapi";
+import { mongodbObjectIdRegex } from "../../shared/utils";
 
 export const UserResponseSchema = z
   .object({
     user_id: z
       .string()
       .regex(
-        /^[0-9a-fA-F]{24}$/,
+        mongodbObjectIdRegex,
         "Invalid user_id format. Must match mongodb ObjectID format",
       )
       .openapi("User's unique identifier in MongoDB ObjectID format"),
@@ -36,5 +45,28 @@ export const UpdateMeRequestSchema = z
   })
   .openapi("UpdateMeRequest");
 
-export type UserSchemaType = z.infer<typeof UserResponseSchema>;
+export const DeleteUserRequestSchema = z.object({
+  user_id: z
+    .string()
+    .regex(
+      mongodbObjectIdRegex,
+      "Invalid user_id format. Must match mongodb ObjectID format",
+    )
+    .openapi("User's ID"),
+});
+
+export const CreateUserRequestSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  email: z.email("Invalid email format"),
+  avatar_key: z.string().optional(),
+  bio: z.string().optional(),
+});
+
+export type GetUserResponseSchemaType = z.infer<typeof UserResponseSchema>;
 export type UpdateMeRequestSchemaType = z.infer<typeof UpdateMeRequestSchema>;
+export type DeleteUserRequestSchemaType = z.infer<
+  typeof DeleteUserRequestSchema
+>;
+export type CreateUserRequestSchemaType = z.infer<
+  typeof CreateUserRequestSchema
+>;

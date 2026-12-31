@@ -1,0 +1,1 @@
+export const mongodbObjectIdRegex = /^[0-9a-fA-F]{24}$/;

@@ -1,28 +1,42 @@
-import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
-import v1 from "./routes/v1";
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { mountDocs } from "./config/openapi";
+import { mountApiVersions } from "./routes/index";
 
-// setup with versioaning
-const app = new Hono().basePath(`/api`);
+// setup app for gloabl use
+const root = new OpenAPIHono();
+const api = new OpenAPIHono();
+
+api.openAPIRegistry.registerComponent("securitySchemes", "Bearer", {
+  type: "http",
+  scheme: "bearer",
+});
 
 // logger
-app.use("*", logger());
+api.use("*", logger());
 // cors
-app.use("*", cors());
+api.use("*", cors());
 
-app.get("/", (c) => {
+api.get("/", (c) => {
   return c.text("Welcome to Morrow API! Current API Version: 1.0.0");
 });
 
-const routes = app.route("/v1", v1);
+// mount api versions automatically
+mountApiVersions(api);
 
-app.get("/health", (c) => {
+api.get("/health", (c) => {
   return c.json({ status: "ok" });
 });
 
-export type AppType = typeof routes;
+// expose openapi doc
+mountDocs(api, {
+  apiUrl: "http://localhost:4000",
+  version: "1.0.0",
+  enableDocs: process.env.NODE_ENV !== "production",
+});
+
 export default {
   port: 4000,
-  fetch: app.fetch,
+  fetch: api.fetch,
 };

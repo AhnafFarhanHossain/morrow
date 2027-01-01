@@ -1,18 +1,37 @@
 import type { RouteHandler } from "@hono/zod-openapi";
-import type { getUsersRoute } from "./users.route";
+// import type { AppEnv } from "../../config/types";
+import type { createUsersRoute, deleteUsersRoute } from "./users.route";
+import { createUser, deleteUser, DuplicateEmailError } from "./users.service";
 
-export const getUsersHandler: RouteHandler<typeof getUsersRoute> = (c) =>
-  c.json(
-    {
-      user_id: "507f1f77bcf86cd799439011",
-      name: "Test User",
-      email: "test@example.com",
-      email_verified_at: "2024-01-01T00:00:00.000Z",
-      status: "active" as const,
-      pass_changed_at: "2024-01-01T00:00:00.000Z",
-      last_login: "2024-01-01T00:00:00.000Z",
-      created_at: "2024-01-01T00:00:00.000Z",
-      updated_at: "2024-01-01T00:00:00.000Z",
-    },
-    200,
-  );
+export const createUsersHandler: RouteHandler<
+  typeof createUsersRoute
+  // AppEnv
+> = async (c) => {
+  const body = c.req.valid("json");
+
+  try {
+    const created = await createUser(body);
+    return c.json(created, 201);
+  } catch (err) {
+    if (err instanceof DuplicateEmailError) {
+      return c.json(
+        { message: "An account with this email already exists" },
+        409,
+      );
+    }
+    throw err;
+  }
+};
+
+export const deleteUsersHandler: RouteHandler<typeof deleteUsersRoute> = async (
+  c,
+) => {
+  try {
+    const { user_id } = c.req.valid("json");
+    await deleteUser(user_id);
+    return c.body(null, 204);
+  } catch (err) {
+    return c.json({ message: "Failed to delete user" }, 500);
+    throw err;
+  }
+};
